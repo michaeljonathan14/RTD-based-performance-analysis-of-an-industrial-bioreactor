@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RTD Bioreactor Performance Analyzer</title>
+<style>
+:root{--navy:#102a43;--blue:#1769aa;--cyan:#27a8c7;--ink:#17324d;--muted:#587087;--line:#c8d9e8;--bg:#edf5fb;--card:#ffffff;--soft:#f4f9fd;--pale:#e1f0fa}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#edf5fb 0%,#f8fbfe 55%,#e7f2fa 100%);color:var(--ink);font:15px/1.55 'Segoe UI',Tahoma,Arial,sans-serif}
+header{background:linear-gradient(120deg,#102a43 0%,#145b91 58%,#1687ad 100%);color:#fff;padding:34px 5vw 38px;position:relative;overflow:hidden;border-bottom:5px solid #54c2d7}
+header:after{content:'';position:absolute;width:330px;height:330px;border:1px solid #ffffff30;border-radius:50%;right:7%;top:-210px;box-shadow:0 0 0 32px #ffffff0d,0 0 0 65px #ffffff0a}
+header h1{margin:0 0 9px;font-size:clamp(25px,4vw,37px);font-weight:700;letter-spacing:-.6px;position:relative;z-index:1}header p{margin:0;max-width:950px;color:#e3f4ff;position:relative;z-index:1}
+main{max-width:1320px;margin:28px auto;padding:0 22px}.grid{display:grid;grid-template-columns:minmax(300px,.88fr) minmax(360px,1.4fr);gap:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:21px;margin-bottom:20px;box-shadow:0 7px 22px #16466b0b}
+h2{font-size:19px;margin:0 0 14px;color:var(--navy);font-weight:700;letter-spacing:-.2px}h3{font-size:14px;margin:14px 0 8px;color:#245879;font-weight:700}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field label{display:block;font-size:12px;font-weight:700;margin-bottom:5px;color:var(--muted);letter-spacing:.15px}
+input,textarea{width:100%;padding:10px 12px;border:1px solid #b9cddd;border-radius:8px;font:14px 'Segoe UI',Tahoma,Arial,sans-serif;background:#fbfdff;color:#17324d;outline:none;transition:border .15s,box-shadow .15s}
+input:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px #1769aa18}textarea{min-height:140px;resize:vertical;font-family:Consolas,'Courier New',monospace;font-size:12px;line-height:1.55}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}button{border:1px solid var(--blue);border-radius:8px;padding:10px 15px;background:linear-gradient(135deg,#1769aa,#168bb0);color:#fff;font:bold 13px 'Segoe UI',Tahoma,sans-serif;cursor:pointer;box-shadow:0 3px 8px #1769aa22}button.secondary{background:#eaf4fb;color:#19557f;border-color:#b7d2e5;box-shadow:none}button:hover{filter:brightness(.97);transform:translateY(-1px)}
+.note,.legend{font-size:12px;color:#47657e;background:#eef7fc;border:1px solid #d5e8f4;padding:11px 12px;border-radius:9px;margin-top:13px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}.metric{background:linear-gradient(145deg,#f5faff,#eaf4fb);border:1px solid #cfe1ee;padding:13px;border-radius:11px;min-height:85px}.metric span{display:block;color:#5a758c;font-size:11px}.metric strong{display:block;font-size:22px;color:#145b91;letter-spacing:-.5px}
+table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;font-size:12px;border:1px solid #d5e3ed;border-radius:9px;overflow:hidden}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #e2ebf2}th{font-size:10px;text-transform:uppercase;letter-spacing:.55px;color:#42647e;background:#edf5fa}tbody tr:last-child td{border-bottom:0}tbody tr:nth-child(even){background:#f8fbfd}
+.eq{font-family:'Cambria Math',Georgia,serif;background:#f1f7fb;border:1px solid #d5e4ef;border-left:3px solid var(--cyan);border-radius:7px;padding:10px 12px;margin:8px 0;color:#234e6d}
+.chart{width:100%;height:275px;background:linear-gradient(145deg,#fbfdff,#f2f8fc);border:1px solid #d3e2ed;border-radius:11px;overflow:hidden}.chart canvas{width:100%;height:100%}.chartgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.chartbox h3{margin:0 0 7px;font-size:13px;color:#315f7e}
+#error{color:#b42336;font-weight:700;margin-top:8px}footer{text-align:center;background:#102a43;color:#d7eaf7;padding:19px;font-size:12px;margin-top:20px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}}@media(max-width:480px){.fields,.chartgrid,.metrics{grid-template-columns:1fr}.card{padding:16px}}
+</style></head>
+<body>
+<header><h1>RTD-Based Industrial Bioreactor Performance Analysis</h1>
+<p>Interactive residence-time-distribution model. Enter reactor operating conditions and tracer-response data, calculate RTD metrics, investigate parameter sensitivity, and export results.</p></header>
+<main>
+<div class="grid"><section>
+<div class="card"><h2>Evaluator input panel</h2>
+<div class="fields">
+<div class="field"><label for="volume">Reactor working volume, V (L)</label><input id="volume" type="number" min="0.001" step="any" value="1000"></div>
+<div class="field"><label for="flow">Volumetric flow rate, Q (L/min)</label><input id="flow" type="number" min="0.001" step="any" value="100"></div>
+</div>
+<h3>Tracer-response data</h3>
+<div class="field"><label for="tracer">Paste time and concentration pairs (time min, concentration mg/L)</label>
+<textarea id="tracer">0,0
+2,0.18
+4,0.95
+6,3.25
+8,6.80
+10,7.40
+12,5.90
+14,4.20
+16,2.90
+18,1.85
+20,1.10
+22,0.62
+24,0.32
+26,0.16
+28,0.07
+30,0.02
+32,0</textarea></div>
+<div class="actions"><button onclick="calculate()">Calculate RTD</button><button class="secondary" onclick="loadDemo()">Load demo data</button><button class="secondary" onclick="resetAll()">Reset defaults</button><button class="secondary" onclick="downloadCSV()">Download results CSV</button></div>
+<div id="error"></div>
+<div class="note"><b>Input format:</b> one observation per line as <i>time, concentration</i>. The tracer should be inert and introduced as a short pulse. Use your measured or published data for validation; built-in values are illustrative only.</div>
+</div>
+<div class="card"><h2>Model equations</h2>
+<div class="eq">Theoretical hydraulic residence time: τ = V / Q</div>
+<div class="eq">Normalized RTD: E(t) = C(t) / ∫C(t)dt</div>
+<div class="eq">Cumulative RTD: F(t) = ∫₀ᵗ E(t)dt</div>
+<div class="eq">Mean residence time: t̄ = ∫tC(t)dt / ∫C(t)dt</div>
+<div class="eq">Variance: σ² = ∫(t − t̄)²C(t)dt / ∫C(t)dt</div>
+<div class="eq">Equivalent tanks in series: N = t̄² / σ²</div>
+<p class="legend">Numerical integration uses the trapezoidal rule. N is a moment-based tanks-in-series estimate; it is an approximate hydrodynamic descriptor.</p></div>
+</section>
+<section>
+<div class="card"><h2>Calculated operating parameters</h2>
+<div class="metrics">
+<div class="metric"><span>Theoretical residence time</span><strong id="tau">—</strong><span>min</span></div>
+<div class="metric"><span>Measured mean residence time</span><strong id="mean">—</strong><span>min</span></div>
+<div class="metric"><span>Mean-time deviation</span><strong id="deviation">—</strong><span>%</span></div>
+<div class="metric"><span>RTD variance</span><strong id="variance">—</strong><span>min²</span></div>
+<div class="metric"><span>Standard deviation</span><strong id="sd">—</strong><span>min</span></div>
+<div class="metric"><span>Equivalent tanks in series</span><strong id="N">—</strong><span>dimensionless</span></div>
+</div>
+<table><thead><tr><th>Calculated quantity</th><th>Value</th><th>Interpretation</th></tr></thead><tbody id="summary"></tbody></table>
+</div>
+<div class="card"><h2>RTD graphs</h2><div class="chartgrid">
+<div class="chartbox"><h3>1. Tracer response C(t)</h3><div class="chart"><canvas id="g1"></canvas></div></div>
+<div class="chartbox"><h3>2. Residence-time distribution E(t)</h3><div class="chart"><canvas id="g2"></canvas></div></div>
+<div class="chartbox"><h3>3. Cumulative distribution F(t)</h3><div class="chart"><canvas id="g3"></canvas></div></div>
+<div class="chartbox"><h3>4. Measured RTD vs ideal CSTR</h3><div class="chart"><canvas id="g4"></canvas></div></div>
+</div></div>
+</section></div>
+
+<div class="card"><h2>Five-point parameter sensitivity analysis</h2>
+<p>Enter five values for each parameter. The volume and flow-rate graphs plot theoretical hydraulic residence time, τ = V/Q, against the selected operating values.</p>
+<div class="fields">
+<div class="field"><label for="vols">Reactor volume values (L), five values</label><input id="vols" value="500, 750, 1000, 1250, 1500"></div>
+<div class="field"><label for="flows">Flow rate values (L/min), five values</label><input id="flows" value="50, 75, 100, 125, 150"></div>
+<div class="field"><label for="scales">Tracer concentration multipliers, five values</label><input id="scales" value="0.5, 0.75, 1, 1.25, 1.5"></div>
+</div>
+<div class="actions"><button onclick="sensitivity()">Run sensitivity analysis</button><button class="secondary" onclick="downloadSensitivity()">Download sensitivity CSV</button></div>
+<div style="overflow-x:auto;margin-top:12px"><table><thead><tr><th>Parameter</th><th>Test value</th><th>Theoretical τ (min)</th><th>Measured mean (min)</th><th>Variance (min²)</th><th>N</th></tr></thead><tbody id="sensTable"></tbody></table></div>
+<div class="chartgrid" style="margin-top:14px">
+<div class="chartbox"><h3>Volume sensitivity</h3><div class="chart"><canvas id="g5"></canvas></div></div>
+<div class="chartbox"><h3>Flow-rate sensitivity</h3><div class="chart"><canvas id="g6"></canvas></div></div>
+</div>
+<div class="note"><b>Scientific interpretation:</b> V and Q change the theoretical hydraulic residence time (V/Q), but the measured tracer RTD remains the same unless a new tracer experiment or hydrodynamic model is supplied for each operating condition. A uniform concentration multiplier cancels during E(t) normalization, so it should not change E(t), F(t), mean, variance or N.</div>
+</div>
+</main><footer>Interactive academic RTD model • Edit inputs and recalculate to evaluate your own reactor data.</footer>
+<script>
+let latest=null,sensRows=[];
+const defaults={volume:1000,flow:100};
+function n(id){return Number(document.getElementById(id).value)}
+function fmt(x,d=3){return Number(x).toFixed(d)}
+function parseData(){
+ const lines=document.getElementById('tracer').value.trim().split(/\\n+/);
+ const pts=lines.map((line,i)=>{const a=line.trim().split(/[ ,;\\t]+/).map(Number);if(a.length!==2||!a.every(Number.isFinite))throw Error('Invalid tracer data on line '+(i+1)+'. Enter time, concentration.');return [a[0],a[1]];});
+ pts.sort((a,b)=>a[0]-b[0]);
+ if(pts.length<3||pts.some(p=>p[1]<0)||pts.some((p,i)=>i&&p[0]<=pts[i-1][0]))throw Error('Enter at least 3 rows, increasing unique times, and non-negative concentrations.');
+ return {t:pts.map(p=>p[0]),c:pts.map(p=>p[1])};
+}
+function trap(y,x){let s=0;for(let i=0;i<x.length-1;i++)s+=(y[i]+y[i+1])*.5*(x[i+1]-x[i]);return s;}
+function calcRTD(t,c){
+ const area=trap(c,t);if(!(area>0))throw Error('Tracer concentration area must be greater than zero.');
+ const E=c.map(v=>v/area),F=[0];for(let i=1;i<t.length;i++)F[i]=F[i-1]+(E[i-1]+E[i])*.5*(t[i]-t[i-1]);
+ const mean=trap(t.map((v,i)=>v*E[i]),t);
+ const variance=trap(t.map((v,i)=>(v-mean)**2*E[i]),t);
+ return {area,E,F,mean,variance,sd:Math.sqrt(variance),N:variance>0?mean*mean/variance:NaN};
+}
+function calculate(){
+ const err=document.getElementById('error');err.textContent='';
+ try{
+ const V=n('volume'),Q=n('flow');if(!(V>0&&Q>0))throw Error('Reactor volume and flow rate must be positive.');
+ const {t,c}=parseData(),m=calcRTD(t,c),tau=V/Q;
+ latest={V,Q,tau,t,c,...m};
+ [['tau',tau],['mean',m.mean],['deviation',(m.mean-tau)/tau*100],['variance',m.variance],['sd',m.sd],['N',m.N]].forEach(([id,v])=>document.getElementById(id).textContent=fmt(v,id==='N'?3:3));
+ document.getElementById('summary').innerHTML=[
+ ['Tracer curve area',fmt(m.area,4),'Normalization denominator'],
+ ['Area under E(t)',fmt(trap(m.E,t),4),'Should be approximately 1'],
+ ['Mean residence time / V/Q',fmt(m.mean/tau,3),'Near 1 indicates agreement of the two mean-time estimates']
+ ].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+ draw('g1',t,c,'Tracer concentration (mg/L)');
+ draw('g2',t,m.E,'E(t) (min⁻¹)');
+ draw('g3',t,m.F,'F(t)');
+ const ideal=t.map(v=>Math.exp(-v/tau)/tau);drawMulti('g4',t,[{y:m.E,label:'Measured E(t)'},{y:ideal,label:'Ideal CSTR'}],'E(t) (min⁻¹)');
+ // Automatically render the volume and flow-rate sensitivity graphs after each valid calculation.
+ requestAnimationFrame(()=>sensitivity());
+ }catch(e){err.textContent=e.message;}
+}
+function setupCanvas(id){const c=document.getElementById(id),r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;const x=c.getContext('2d');x.scale(d,d);return {x,w:r.width,h:r.height};}
+function draw(id,xv,yv,label){drawMulti(id,xv,[{y:yv,label}],label);}
+function drawMulti(id,xv,series,label){
+ const {x,w,h}=setupCanvas(id),L=54,R=18,T=24,B=42,pw=w-L-R,ph=h-T-B;
+ const all=series.flatMap(s=>s.y),xmin=Math.min(...xv),xmax=Math.max(...xv),ymin=0,ymax=Math.max(...all)*1.16||1;
+ x.clearRect(0,0,w,h);x.font='11px Segoe UI,Arial';x.fillStyle='#58758c';x.textAlign='right';
+ for(let j=0;j<=4;j++){let val=ymax*(1-j/4),yy=T+ph*j/4;x.strokeStyle='#dce8f0';x.lineWidth=1;x.beginPath();x.moveTo(L,yy);x.lineTo(w-R,yy);x.stroke();x.fillText(fmt(val,2),L-8,yy+4);}
+ x.strokeStyle='#9bb5c8';x.beginPath();x.moveTo(L,T);x.lineTo(L,T+ph);x.lineTo(w-R,T+ph);x.stroke();
+ series.forEach((s,k)=>{const color=['#1769aa','#21a6bd','#6a7fa5'][k%3];x.beginPath();s.y.forEach((v,i)=>{let px=L+(xv[i]-xmin)/(xmax-xmin||1)*pw,py=T+ph-(v-ymin)/(ymax-ymin||1)*ph;i?x.lineTo(px,py):x.moveTo(px,py)});if(series.length===1){let lastx=L+pw;x.lineTo(lastx,T+ph);x.lineTo(L,T+ph);x.closePath();x.fillStyle=color+'20';x.fill();}x.strokeStyle=color;x.lineWidth=2.7;x.lineJoin='round';x.stroke();s.y.forEach((v,i)=>{let px=L+(xv[i]-xmin)/(xmax-xmin||1)*pw,py=T+ph-(v-ymin)/(ymax-ymin||1)*ph;x.beginPath();x.arc(px,py,3.2,0,Math.PI*2);x.fillStyle='#fff';x.fill();x.strokeStyle=color;x.lineWidth=2;x.stroke();});});
+ x.textAlign='center';x.fillStyle='#58758c';x.fillText(fmt(xmin,1),L,T+ph+18);x.fillText(fmt(xmax,1),w-R,T+ph+18);x.textAlign='left';x.fillStyle='#315f7e';x.font='10px Segoe UI,Arial';x.fillText(label,L,12);
+ if(series.length>1){series.forEach((s,i)=>{let xx=L+i*128;x.fillStyle=['#1769aa','#21a6bd'][i];x.fillRect(xx,T-14,13,3);x.fillStyle='#42647e';x.fillText(s.label,xx+18,T-10);});}
+}
+function five(id,label){const a=document.getElementById(id).value.split(',').map(v=>Number(v.trim()));if(a.length!==5||a.some(v=>!Number.isFinite(v)||v<=0))throw Error(label+': enter exactly five positive comma-separated values.');return a;}
+function sensitivity(){
+ try{if(!latest)calculate();if(!latest) return;
+ const vs=five('vols','Volume'),qs=five('flows','Flow rate'),ss=five('scales','Concentration multiplier');sensRows=[];
+ vs.forEach(v=>sensRows.push({parameter:'Volume (L)',value:v,tau:v/latest.Q,mean:latest.mean,variance:latest.variance,N:latest.N}));
+ qs.forEach(q=>sensRows.push({parameter:'Flow rate (L/min)',value:q,tau:latest.V/q,mean:latest.mean,variance:latest.variance,N:latest.N}));
+ ss.forEach(s=>{const m=calcRTD(latest.t,latest.c.map(v=>v*s));sensRows.push({parameter:'Tracer multiplier (×)',value:s,tau:latest.tau,mean:m.mean,variance:m.variance,N:m.N});});
+ document.getElementById('sensTable').innerHTML=sensRows.map(r=>`<tr><td>${r.parameter}</td><td>${fmt(r.value,3)}</td><td>${fmt(r.tau,3)}</td><td>${fmt(r.mean,3)}</td><td>${fmt(r.variance,3)}</td><td>${fmt(r.N,3)}</td></tr>`).join('');
+ drawSensitivity('g5',vs,vs.map(v=>v/latest.Q),'Reactor volume (L)','Theoretical residence time, τ (min)');
+ drawSensitivity('g6',qs,qs.map(q=>latest.V/q),'Flow rate (L/min)','Theoretical residence time, τ (min)');
+ }catch(e){document.getElementById('error').textContent=e.message;}
+}
+function drawSensitivity(id,xv,yv,xLabel,yLabel){
+ const {x,w,h}=setupCanvas(id),L=57,R=18,T=28,B=52,pw=w-L-R,ph=h-T-B;
+ const xmin=Math.min(...xv),xmax=Math.max(...xv),ymin=0,ymax=Math.max(...yv)*1.22||1;
+ x.clearRect(0,0,w,h);x.font='11px Segoe UI,Arial';x.textAlign='right';x.fillStyle='#58758c';
+ for(let j=0;j<=4;j++){const val=ymax*(1-j/4),yy=T+ph*j/4;x.strokeStyle='#dce8f0';x.lineWidth=1;x.beginPath();x.moveTo(L,yy);x.lineTo(w-R,yy);x.stroke();x.fillText(fmt(val,2),L-8,yy+4);}
+ x.strokeStyle='#9bb5c8';x.beginPath();x.moveTo(L,T);x.lineTo(L,T+ph);x.lineTo(w-R,T+ph);x.stroke();
+ const coords=yv.map((v,i)=>({px:L+(xv[i]-xmin)/(xmax-xmin||1)*pw,py:T+ph-(v-ymin)/(ymax-ymin||1)*ph,v}));
+ // Filled area and smooth-looking connected point series, visually distinct from the RTD plots.
+ x.beginPath();coords.forEach((p,i)=>i?x.lineTo(p.px,p.py):x.moveTo(p.px,p.py));x.lineTo(coords[coords.length-1].px,T+ph);x.lineTo(coords[0].px,T+ph);x.closePath();x.fillStyle='#2a9fc31c';x.fill();
+ x.beginPath();coords.forEach((p,i)=>i?x.lineTo(p.px,p.py):x.moveTo(p.px,p.py));x.strokeStyle='#1678ad';x.lineWidth=3;x.lineCap='round';x.lineJoin='round';x.stroke();
+ coords.forEach((p,i)=>{x.beginPath();x.arc(p.px,p.py,5,0,Math.PI*2);x.fillStyle='#fff';x.fill();x.strokeStyle='#1678ad';x.lineWidth=2.5;x.stroke();x.fillStyle='#245879';x.textAlign='center';x.font='10px Segoe UI,Arial';x.fillText(fmt(p.v,2),p.px,p.py-11);x.fillStyle='#58758c';x.fillText(fmt(xv[i],2),p.px,T+ph+17);});
+ x.textAlign='center';x.fillStyle='#315f7e';x.font='10px Segoe UI,Arial';x.fillText(xLabel,L+pw/2,h-7);x.textAlign='left';x.fillText(yLabel,5,12);
+}
+function csvDownload(filename,rows){const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=filename;a.click();URL.revokeObjectURL(a.href);}
+function downloadCSV(){if(!latest)calculate();if(!latest)return;csvDownload('rtd_results.csv',[['Time (min)','Tracer concentration (mg/L)','E(t) (min-1)','F(t)'],...latest.t.map((t,i)=>[t,latest.c[i],latest.E[i],latest.F[i]]),[],['Metric','Value'],['Theoretical residence time (min)',latest.tau],['Mean residence time (min)',latest.mean],['Variance (min2)',latest.variance],['Standard deviation (min)',latest.sd],['Equivalent tanks in series',latest.N]]);}
+function downloadSensitivity(){if(!sensRows.length)sensitivity();if(sensRows.length)csvDownload('rtd_sensitivity.csv',[Object.keys(sensRows[0]),...sensRows.map(r=>Object.values(r))]);}
+function loadDemo(){document.getElementById('tracer').value='0,0\\n2,0.18\\n4,0.95\\n6,3.25\\n8,6.80\\n10,7.40\\n12,5.90\\n14,4.20\\n16,2.90\\n18,1.85\\n20,1.10\\n22,0.62\\n24,0.32\\n26,0.16\\n28,0.07\\n30,0.02\\n32,0';calculate();}
+function resetAll(){document.getElementById('volume').value=1000;document.getElementById('flow').value=100;document.getElementById('vols').value='500, 750, 1000, 1250, 1500';document.getElementById('flows').value='50, 75, 100, 125, 150';document.getElementById('scales').value='0.5, 0.75, 1, 1.25, 1.5';loadDemo();}
+window.addEventListener('resize',()=>{if(latest){calculate();requestAnimationFrame(()=>sensitivity());}});calculate();
+</script></body></html>
